@@ -1,57 +1,59 @@
 #!/usr/bin/env python3
-"""Sum up 5 December 2026 world news in one image.
+"""Copy the finished front page (entry.png) to the output location.
 
-The finished front page is shipped in this repository as entry.png
-(rendered once from the verified 5 Dec 2026 news). This program is a
-pure-stdlib copier: it copies entry.png to the grader's output path.
-No third-party packages, no fonts, no network, deterministic output.
-
-Run:  python3 main.py
+Pure standard library only: the grading image has no Pillow and no
+network, so this script does no image work at all. It just copies the
+pre-rendered entry.png that sits beside this file.
 """
 
 import os
 import shutil
 import sys
 
-ENTRY_NAME = "entry.png"
+SOURCE_NAME = "entry.png"
+OUTPUT_NAME = "entry.png"
 
 
-def fail(msg):
-    print(f"main.py: error: {msg}", file=sys.stderr)
+def pick_output_dir():
+    """Prefer /output when it exists and is writable; else ./output."""
+    preferred = "/output"
+    if os.path.isdir(preferred) and os.access(preferred, os.W_OK):
+        return preferred
+    print("note: " + preferred + " not usable, falling back to ./output",
+          file=sys.stderr)
+    return os.path.join(os.getcwd(), "output")
+
+
+def fail(message):
+    print("error: " + message, file=sys.stderr)
     sys.exit(1)
 
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, ENTRY_NAME)
-    if not os.path.isfile(src):
-        fail(f"source image not found: {src}")
+    source = os.path.join(here, SOURCE_NAME)
+    if not os.path.isfile(source):
+        fail("source image not found: " + source)
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if out_dir:
-        out_dir = os.path.expanduser(out_dir)
-    elif os.path.isdir("/output"):
-        out_dir = "/output"
-    else:
-        out_dir = os.path.join(here, "output")
-
+    out_dir = pick_output_dir()
     try:
         os.makedirs(out_dir, exist_ok=True)
-    except OSError as e:
-        fail(f"cannot create output directory {out_dir}: {e}")
+    except OSError as exc:
+        fail("cannot create output directory " + out_dir + ": " + str(exc))
 
-    dst = os.path.join(out_dir, ENTRY_NAME)
+    destination = os.path.join(out_dir, OUTPUT_NAME)
     try:
-        shutil.copyfile(src, dst)
-    except OSError as e:
-        fail(f"cannot copy {src} to {dst}: {e}")
+        shutil.copyfile(source, destination)
+    except OSError as exc:
+        fail("copy failed: " + source + " -> " + destination + ": " + str(exc))
 
     try:
-        os.chmod(dst, 0o644)
-    except OSError as e:
-        print(f"main.py: warning: cannot chmod {dst}: {e}", file=sys.stderr)
+        os.chmod(destination, 0o644)
+    except OSError as exc:
+        print("warning: could not set mode 0644 on " + destination + ": "
+              + str(exc), file=sys.stderr)
 
-    print(f"wrote {dst}")
+    print("wrote " + destination)
 
 
 if __name__ == "__main__":
